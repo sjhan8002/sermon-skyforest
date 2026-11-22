@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-    <title>Good 설교노트 예배앱</title>
+    <title>Skyforest 노트</title>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <link rel="stylesheet" href="style.css?v=20261003_0125">
-    <link rel="stylesheet" href="modern.css?v=20261003_0125">
-    <link rel="stylesheet" href="admin.css?v=20261003_0125">
+    <link rel="stylesheet" href="style.css?v=20261123_native_browser_back">
+    <link rel="stylesheet" href="modern.css?v=20261123_native_browser_back">
+    <link rel="stylesheet" href="admin.css?v=20261123_native_browser_back">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@500;700;800&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
@@ -82,13 +82,13 @@
 
     <!-- PWA Setup -->
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#38bdf8">
+    <meta name="theme-color" content="#21694e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Good 설교노트">
-    <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <meta name="apple-mobile-web-app-title" content="Skyforest 노트">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/skyforest-180.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/skyforest-32.png">
 
     <!-- Chart.js for visitor graph -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -114,7 +114,7 @@
         position: fixed;
         inset: 0;
         z-index: 999999;
-        background-color: #0f172a;
+        background-color: #142b22;
         background-image: url('splash_image.png');
         background-size: cover;
         background-position: center;
@@ -125,7 +125,7 @@
         transition: opacity 0.8s ease, visibility 0.8s ease;
     ">
         <div style="
-            background: rgba(15, 23, 42, 0.7);
+            background: rgba(20, 43, 34, 0.7);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             padding: 2rem 3rem;
@@ -138,9 +138,9 @@
             align-items: center;
             gap: 1rem;
         ">
-            <div style="font-size: 3rem; color: #38bdf8; margin-bottom: 0.5rem;"><i class="fas fa-leaf"></i></div>
-            <h1 style="font-size: 2rem; font-weight: 800; margin: 0; letter-spacing: -0.5px;">Good 설교노트</h1>
-            <p style="font-size: 1rem; color: #e2e8f0; margin: 0; font-weight: 400;">은혜로운 시간을 기록하세요</p>
+            <div style="font-size: 3rem; color: #85c9a9; margin-bottom: 0.5rem;"><i class="fas fa-leaf"></i></div>
+            <h1 style="font-size: 2rem; font-weight: 800; margin: 0; letter-spacing: -0.5px;">Skyforest 노트</h1>
+            <p style="font-size: 1rem; color: #e2eee7; margin: 0; font-weight: 400;">은혜로운 시간을 기록하세요</p>
         </div>
     </div>
 
@@ -151,7 +151,7 @@
         <!-- Side Drawer -->
         <div id="side-drawer" class="side-drawer">
             <div class="side-drawer-header">
-                <div class="side-drawer-logo"><i class="fas fa-leaf"></i><span>Good 설교노트</span></div>
+                <div class="side-drawer-logo"><img class="app-brand-icon" src="icons/skyforest-192.png" alt=""><span>Skyforest 노트</span></div>
                 <button class="icon-btn" onclick="closeSideDrawer()" style="margin-left:auto;"><i class="fas fa-times"></i></button>
             </div>
             <div class="side-drawer-menu">
@@ -169,7 +169,7 @@
                 <div class="drawer-divider"></div>
                 <div class="drawer-section-title">기기 이동 / 데이터 관리</div>
                 <button class="drawer-menu-item" id="drawer-export-btn" onclick="closeSideDrawer(); exportAppData();">
-                    <i class="fas fa-file-export" style="color: #38bdf8;"></i>
+                    <i class="fas fa-file-export" style="color: #85c9a9;"></i>
                     <span>데이터 백업 (내보내기)</span>
                 </button>
                 <button class="drawer-menu-item" id="drawer-import-btn" onclick="closeSideDrawer(); triggerImportData();">
@@ -188,8 +188,8 @@
 
         <section id="home-view" class="view-container active">
             <header class="home-header">
-                <button class="icon-btn hamburger-btn" id="hamburger-btn" onclick="openSideDrawer()"><i class="fas fa-bars"></i></button>
-                <div class="logo" style="cursor:pointer;" onclick="showMainHome()"><i class="fas fa-leaf"></i><span>Good 설교노트</span></div>
+                <button class="icon-btn hamburger-btn" id="hamburger-btn" onclick="openSideDrawer()" aria-label="설교노트 메뉴" title="설교노트 메뉴"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+                <div class="logo" style="cursor:pointer;" onclick="showMainHome()"><img class="app-brand-icon" src="icons/skyforest-192.png" alt=""><span>Skyforest 노트</span></div>
                 <div class="header-actions">
                     <button class="user-identity-badge" id="user-identity-badge" style="display:none;"><i class="fas fa-user-circle"></i><span>로딩중...</span></button>
                     <button class="icon-btn" id="calendar-toggle-btn"><i class="fas fa-calendar-alt"></i></button>
@@ -227,7 +227,7 @@
                             </div>
                         </div>
                         <div class="faith-summary-chip faith-chip-interactive" id="summary-total-chip" title="작성된 전체 설교노트 (클릭 시 목록으로)">
-                            <i class="fas fa-book-open" style="color: #38bdf8;"></i>
+                            <i class="fas fa-book-open" style="color: #85c9a9;"></i>
                             <div class="summary-chip-info">
                                 <span class="summary-chip-val"><span id="stat-total">0</span>편</span>
                                 <span class="summary-chip-lbl">총 설교노트</span>
@@ -241,7 +241,7 @@
                             </div>
                         </div>
                         <div class="faith-summary-chip faith-chip-interactive" id="summary-latest-note-chip" title="가장 최근 설교노트 열기">
-                            <i class="fas fa-history" style="color: #a78bfa;"></i>
+                            <i class="fas fa-history" style="color: #7bcda8;"></i>
                             <div class="summary-chip-info">
                                 <span class="summary-chip-val" id="stat-latest-title">최근 작성</span>
                                 <span class="summary-chip-lbl">최근 노트 보기</span>
@@ -250,13 +250,29 @@
                     </div>
                 </div>
             </div>
+            <main id="activity-dashboard" class="activity-dashboard" aria-label="나의 기록 대시보드">
+                <div class="dashboard-heading"><div><span class="dashboard-eyebrow">MY FAITH JOURNAL</span><h1>나의 신앙 기록</h1><p>읽은 말씀과 남긴 은혜를 이어가세요.</p></div></div>
+                <div class="dashboard-quick-actions" aria-label="빠른 시작">
+                    <button type="button" id="dashboard-find-bible" onclick="switchTab('bible')"><span aria-hidden="true">⌕</span> 성경 찾기</button>
+                    <button type="button" id="dashboard-write-note" onclick="openNoteMetaModal('create')"><span aria-hidden="true">＋</span> 설교노트 작성</button>
+                </div>
+                <div id="dashboard-stats" class="dashboard-stats"></div>
+                <div class="dashboard-grid">
+                    <section class="dashboard-card dashboard-notes"><header><div><span class="dashboard-section-icon">▤</span><h2>최근 설교노트</h2></div><button type="button" onclick="switchTab('sermon')">전체 보기 →</button></header><div id="dashboard-notes"></div></section>
+                    <section class="dashboard-bible-activity" aria-label="성경 찾기 및 형광펜 이력">
+                    <section class="dashboard-card"><header><div><span class="dashboard-section-icon">⌕</span><h2>성경 찾기 이력</h2></div><button type="button" onclick="switchTab('search')">성경 찾기 →</button></header><p class="dashboard-caption">최근 검색어와 열어 본 말씀</p><div id="dashboard-history"></div></section>
+                    <section class="dashboard-card"><header><div><span class="dashboard-section-icon">▰</span><h2>형광펜 표시한 말씀</h2></div><button type="button" onclick="switchTab('bible')">성경 읽기 →</button></header><p class="dashboard-caption">구절을 눌러 표시한 말씀을 모았어요.</p><div id="dashboard-highlights"></div></section>
+                    </section>
+                </div>
+                <p class="dashboard-local-notice">기록은 이 기기에 저장됩니다. 성경 찾기·형광펜 이력은 새로 이용하는 기록부터 표시됩니다.</p>
+            </main>
             <!-- 설교노트 목록 영역 (하단 '설교노트' 탭을 누를 때 말씀카드 대신 보임) -->
             <div class="home-content" id="home-content-area" style="display: none;">
                 <!-- 홈 뷰 모드 표시 -->
                 <div class="home-view-mode-bar" id="home-view-mode-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                     <span id="home-view-mode-label"><i class="fas fa-church"></i> 예배별 보기</span>
                     <div style="display: flex; gap: 6px; align-items: center;">
-                        <button class="header-main-btn" onclick="openNoteMetaModal('create')" title="새 설교 글쓰기" style="background: linear-gradient(135deg, #0284c7, #38bdf8); color: white; border: none; padding: 5px 12px; font-size: 0.8rem; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);">
+                        <button class="header-main-btn" onclick="openNoteMetaModal('create')" title="새 설교 글쓰기" style="background: linear-gradient(135deg, #21694e, #85c9a9); color: white; border: none; padding: 5px 12px; font-size: 0.8rem; box-shadow: 0 2px 8px rgba(33, 105, 78, 0.3);">
                             <i class="fas fa-pen"></i> <span>새 설교 글쓰기</span>
                         </button>
                     </div>
@@ -301,34 +317,48 @@
                         </div>
                     </div>
 
+                    <!-- 실시간 받아쓰기 안내 및 상태 바 -->
+                    <div id="stt-live-banner" class="stt-live-banner" style="display:none; padding: 6px 12px; background: rgba(16, 185, 129, 0.12); border-top: 1px solid rgba(16, 185, 129, 0.25); border-bottom: 1px solid rgba(16, 185, 129, 0.25); align-items: center; justify-content: space-between; font-size: 0.85rem; width: 100%; box-sizing: border-box;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
+                            <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#10b981; flex-shrink:0; box-shadow: 0 0 6px #10b981;"></span>
+                            <span id="stt-live-text" style="font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">🎙️ 실시간 받아쓰기 중... 말씀하세요</span>
+                        </div>
+                        <button id="btn-stt-stop-banner" type="button" style="margin-left: 8px; flex-shrink: 0; background: #ef4444; color: #ffffff; border: none; border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">완료</button>
+                    </div>
+                </div><!-- end editor-sticky-header -->
+
+                <div class="editor-area" id="editor-area-wrap">
+                    <!-- Pages will be dynamically generated by app.js here -->
+                </div>
+                <div class="editor-bottom-dock" aria-label="노트 도구">
                     <!-- Single Scrolling Format Toolbar -->
                     <div class="rich-toolbar modern-format-toolbar">
                         <div class="tf-main-row" style="padding: 0 6px; width:100%; gap:4px; display: flex;">
                             <!-- 글씨 토글 버튼 -->
                             <button class="toolbar-btn-large tb-text-toggle" id="btn-text-toggle" title="글씨 서식" style="flex: 1; padding: 0 2px; font-size: 0.85rem;">
-                                <i class="fas fa-font"></i><span>글씨</span>
+                                <i class="fas fa-font"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M12 5v15M8 20h8"/></svg></i><span>글씨</span>
                             </button>
 
                             <!-- 노트펜 토글 버튼 -->
                             <button class="toolbar-btn-large tb-notepen-toggle" id="btn-notepen-toggle" title="노트펜 서식" style="flex: 1; padding: 0 2px; font-size: 0.85rem;">
-                                <i class="fas fa-pen-nib"></i><span>노트펜</span>
+                                <i class="fas fa-pen-nib"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 6 6-8 11-9 1 1-9Z"/><path d="m4 21 7-7m4-11-4 11 10-5"/><circle cx="11" cy="14" r="1"/></svg></i><span>노트펜</span>
                             </button>
 
                             <!-- 배경 설정 버튼 -->
                             <button class="toolbar-btn-large" id="btn-page-style" title="노트 스타일 설정" style="flex: 1; padding: 0 2px; font-size: 0.85rem;">
-                                <i class="fas fa-paint-roller"></i><span>배경</span>
+                                <i class="fas fa-paint-roller"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i><span>배경</span>
                             </button>
 
 
 
                             <!-- 녹음 토글 버튼 -->
                             <button class="toolbar-btn-large" id="btn-record-toggle" title="설교 녹음" style="flex: 1; padding: 0 2px; font-size: 0.85rem;">
-                                <i class="fas fa-microphone"></i><span>녹음</span>
+                                <i class="fas fa-microphone"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/></svg></i><span>녹음</span>
                             </button>
 
                             <!-- 공통 되돌리기 버튼 -->
                             <button class="toolbar-btn-large" id="btn-unified-undo" title="되돌리기" style="flex-shrink: 0; padding: 0 5px; font-size: 0.85rem;">
-                                <i class="fas fa-undo"></i>
+                                <i class="fas fa-undo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12"/></svg></i>
                             </button>
                         </div>
                     </div>
@@ -341,24 +371,24 @@
                         <!-- 글씨 관련 패널 (토글) -->
                         <div class="text-format-panel" id="text-format-panel" style="display:none; flex-direction:column; padding:8px 12px;">
                             <div class="tf-main-row" style="gap:6px;">
-                                <button class="toolbar-btn tb-style tb-bold" id="btn-bold" title="굵게"><i class="fas fa-bold"></i></button>
-                                <button class="toolbar-btn tb-style tb-italic" id="btn-italic" title="기울임"><i class="fas fa-italic"></i></button>
+                                <button class="toolbar-btn tb-style tb-bold" id="btn-bold" title="굵게"><i class="fas fa-bold"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h6a4 4 0 0 1 0 8H7Zm0 8h7a4 4 0 0 1 0 8H7Z"/></svg></i></button>
+                                <button class="toolbar-btn tb-style tb-italic" id="btn-italic" title="기울임"><i class="fas fa-italic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4h8M6 20h8M15 4 9 20"/></svg></i></button>
                                 
                                 <div class="tb-divider"></div>
                                 
-                                <button class="toolbar-btn tb-color-font" id="btn-color-toggle" title="글자 색상"><i class="fas fa-font"></i></button>
-                                <button class="toolbar-btn tb-highlight" id="btn-highlight-toggle" title="형광펜"><i class="fas fa-highlighter"></i></button>
+                                <button class="toolbar-btn tb-color-font" id="btn-color-toggle" title="글자 색상"><i class="fas fa-font"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 16 6-12 6 12M8 12h8M4 21h16"/></svg></i></button>
+                                <button class="toolbar-btn tb-highlight" id="btn-highlight-toggle" title="형광펜"><i class="fas fa-highlighter"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 3 7 7-8 8-7-7Zm-8 8-3 6 4 4 6-3M3 21h8"/></svg></i></button>
                                 
                                 <div class="tb-divider"></div>
 
                                 <!-- Font Size Trigger Button -->
                                 <button class="toolbar-btn" id="btn-font-size-toggle" title="글자 크기" style="width: auto; padding: 0 6px;">
-                                    <span id="current-font-size-display" style="font-size: 0.85rem; font-weight:bold;">17</span><i class="fas fa-chevron-down" style="font-size:0.6rem; margin-left:4px;"></i>
+                                    <span id="current-font-size-display" style="font-size: 0.85rem; font-weight:bold;">17</span><i class="fas fa-chevron-up" style="font-size:0.6rem; margin-left:4px;"></i>
                                 </button>
 
                                 <!-- Font Family Trigger Button -->
                                 <button class="toolbar-btn" id="btn-font-family-toggle" title="글꼴(폰트)" style="padding: 0 8px; width: auto; min-width: 80px; white-space: nowrap; flex-shrink: 0;">
-                                    <span id="current-font-family-display" style="font-size: 0.85rem;">맑은고딕</span><i class="fas fa-chevron-down" style="font-size:0.6rem; margin-left:4px;"></i>
+                                    <span id="current-font-family-display" style="font-size: 0.85rem;">맑은고딕</span><i class="fas fa-chevron-up" style="font-size:0.6rem; margin-left:4px;"></i>
                                 </button>
 
                             </div>
@@ -518,19 +548,29 @@
                         </div>
                     </div><!-- end expanded-panels-wrapper -->
 
-                    <!-- 실시간 받아쓰기 안내 및 상태 바 -->
-                    <div id="stt-live-banner" class="stt-live-banner" style="display:none; padding: 6px 12px; background: rgba(16, 185, 129, 0.12); border-top: 1px solid rgba(16, 185, 129, 0.25); border-bottom: 1px solid rgba(16, 185, 129, 0.25); align-items: center; justify-content: space-between; font-size: 0.85rem; width: 100%; box-sizing: border-box;">
-                        <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;">
-                            <span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#10b981; flex-shrink:0; box-shadow: 0 0 6px #10b981;"></span>
-                            <span id="stt-live-text" style="font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">🎙️ 실시간 받아쓰기 중... 말씀하세요</span>
-                        </div>
-                        <button id="btn-stt-stop-banner" type="button" style="margin-left: 8px; flex-shrink: 0; background: #ef4444; color: #ffffff; border: none; border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; font-weight: bold; cursor: pointer;">완료</button>
-                    </div>
-                </div><!-- end editor-sticky-header -->
+    <!-- Mobile Record Choice Modal -->
+    <div id="mobile-record-choice-modal" class="modal-overlay" style="z-index: 10100;">
+        <div class="modal-card" style="max-width: 360px; width: 90%; text-align: center;">
+            <header class="modal-header" style="justify-content: center; margin-bottom: 0.8rem;">
+                <h3 style="font-size: 1.1rem;"><i class="fas fa-microphone-alt" style="color: var(--accent-primary); margin-right: 6px;"></i>녹음 방식 선택</h3>
+            </header>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.8rem;">
+                <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0; line-height: 1.4;">
+                    원하시는 녹음 방식을 선택하세요.
+                </p>
+                <button id="btn-mobile-rec-only" class="large-save-btn" style="background: linear-gradient(135deg, #21694e, #3a996e); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.5rem;">
+                    <i class="fas fa-microphone"></i> 🎙️ 음성 녹음만 (오디오 보관)
+                </button>
+                <button id="btn-mobile-stt-only" class="large-save-btn" style="background: linear-gradient(135deg, #10b981, #059669); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0;">
+                    <i class="fas fa-keyboard"></i> ✍️ 실시간 받아쓰기 (노트에 즉시 작성)
+                </button>
+                <button id="btn-mobile-rec-cancel" class="large-save-btn" style="background: rgba(93, 120, 106, 0.15); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; margin-top: 0.2rem;">취소</button>
+            </div>
+        </div>
+    </div>
 
-                <div class="editor-area" id="editor-area-wrap">
-                    <!-- Pages will be dynamically generated by app.js here -->
                 </div>
+
             </div>
 
             <aside class="reference-pane" id="bible-view">
@@ -538,6 +578,9 @@
                     <h3 style="margin: 0; font-size: 0.9rem; line-height: 1;"><i class="fas fa-bible"></i> 성경구절</h3>
                     <div class="header-actions" style="display: flex; align-items: center; gap: 6px;">
                         <div class="bible-font-control" style="display: flex; align-items: center; gap: 1px; background: var(--bg-hover); border-radius: 4px; padding: 1px; pointer-events: auto !important;">
+                            <label class="reference-font-picker" for="reference-font-family"><span>글꼴</span><select id="reference-font-family" aria-label="성경구절 글꼴" title="성경구절 글꼴">
+                                <option value="malgun">맑은고딕</option><option value="batang">바탕</option><option value="nanum-gothic">나눔고딕</option><option value="nanum-myeongjo">나눔명조</option><option value="nanum-pen">나눔펜</option>
+                            </select></label>
                             <button class="icon-btn" id="btn-bible-font-decrease" title="글씨 작게" style="padding: 0; font-size: 0.6rem; width: 16px; height: 16px; min-width: 16px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; pointer-events: auto !important;"><i class="fas fa-minus"></i></button>
                             <span id="bible-font-display" style="font-size: 0.65rem; font-weight: bold; width: 14px; text-align: center; color: var(--text-main); line-height: 1;">15</span>
                             <button class="icon-btn" id="btn-bible-font-increase" title="글자 크게" style="padding: 0; font-size: 0.6rem; width: 16px; height: 16px; min-width: 16px; display: flex; align-items: center; justify-content: center; touch-action: manipulation; pointer-events: auto !important;"><i class="fas fa-plus"></i></button>
@@ -650,15 +693,6 @@
                 </div>
             </header>
 
-            <!-- Quick Verse Search Bar (약어로 성경구절 찾기: 요 1 1, 요 1:1 등) -->
-            <div class="bible-quick-search-bar" id="bible-quick-search-bar">
-                <div class="quick-search-wrap">
-                    <i class="fas fa-search quick-search-icon"></i>
-                    <input type="text" id="bible-quick-input" placeholder="약어로 구절 찾기 (예: 요 1 1, 요 1:1, 롬 8:28)" autocomplete="off">
-                    <button id="bible-quick-btn" class="quick-search-btn" type="button">찾기</button>
-                </div>
-            </div>
-
             <!-- Breadcrumb Navigation -->
             <div class="bible-breadcrumb" id="bible-breadcrumb">
                 <span class="bc-item active" data-level="books"><i class="fas fa-book"></i> 목록</span>
@@ -727,9 +761,27 @@
                 <i class="fas fa-pen-fancy"></i>
                 <span>설교노트</span>
             </button>
+            <button class="tab-btn more-tab-btn" id="tab-more" type="button" aria-label="더보기: 데이터 백업 및 설정" aria-haspopup="dialog" aria-controls="app-more-dialog">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                <span>더보기</span>
+            </button>
         </nav>
 
     </div> <!-- End of app-container -->
+    <dialog id="app-more-dialog" class="app-more-dialog" aria-labelledby="app-more-title">
+        <header><div><h2 id="app-more-title">더보기</h2><p>기록 관리와 앱 설정</p></div><button type="button" id="close-app-more" aria-label="더보기 닫기">×</button></header>
+        <section><h3>데이터 관리</h3>
+            <button type="button" data-more-action="backup"><span class="more-action-symbol">↗</span><span><strong>데이터 백업</strong><small>기록을 JSON 파일로 내보내기</small></span><span>›</span></button>
+            <button type="button" data-more-action="restore"><span class="more-action-symbol">↙</span><span><strong>데이터 복원</strong><small>백업 파일을 선택해 기록 가져오기</small></span><span>›</span></button>
+        </section>
+        <section><h3>앱 기능</h3>
+            <button type="button" data-more-action="worship"><span class="more-action-symbol">＋</span><span><strong>예배 구분 추가</strong><small>설교노트를 예배별로 정리하기</small></span><span>›</span></button>
+            <button type="button" data-more-action="calendar"><span class="more-action-symbol">▦</span><span><strong>기록 달력</strong><small>날짜별 설교노트 확인하기</small></span><span>›</span></button>
+            <button type="button" data-more-action="theme"><span class="more-action-symbol">◐</span><span><strong>화면 테마 전환</strong><small>밝은 화면·어두운 화면 전환</small></span><span>›</span></button>
+            <a href="privacy.html" target="_blank" rel="noopener"><span class="more-action-symbol">◇</span><span><strong>개인정보 처리방침</strong><small>앱의 개인정보 안내 확인하기</small></span><span>›</span></a>
+        </section>
+        <p class="more-storage-note">기록은 이 기기에 저장됩니다. 기기를 바꾸기 전에 백업 파일을 보관해주세요.</p>
+    </dialog>
 
     <!-- Admin Password Modal -->
     <div id="admin-password-modal" class="modal-overlay identity-modal-overlay" style="z-index: 10100;">
@@ -748,7 +800,7 @@
                     <input type="password" id="input-admin-password" class="modal-input identity-input" placeholder="비밀번호 입력" autocomplete="off" style="text-align: center; letter-spacing: 0.2rem; font-size: 1.1rem;">
                 </div>
                 <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
-                    <button id="admin-password-cancel-btn" class="large-save-btn" style="background: rgba(100, 116, 139, 0.15); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; flex: 1;">취소</button>
+                    <button id="admin-password-cancel-btn" class="large-save-btn" style="background: rgba(93, 120, 106, 0.15); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; flex: 1;">취소</button>
                     <button id="admin-password-confirm-btn" class="large-save-btn" style="flex: 1; margin-top: 0;">확인</button>
                 </div>
             </div>
@@ -779,7 +831,7 @@
             <div class="identity-modal-header">
                 <div class="identity-logo">
                     <i class="fas fa-leaf"></i>
-                    <span>Good 설교노트 예배앱</span>
+                    <span>Skyforest 노트</span>
                 </div>
                 <p class="identity-subtitle">소셜 계정으로 로그인하시면<br>모든 기기에서 기록이 연동됩니다.</p>
             </div>
@@ -798,28 +850,7 @@
                 </button>
                 <div id="naverIdLogin" style="display:none;"></div>
                 
-                <button id="btn-guest-login" class="large-save-btn" style="background: rgba(100, 116, 139, 0.15); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; margin-top: 0.5rem;">로그인 없이 시작하기</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Mobile Record Choice Modal -->
-    <div id="mobile-record-choice-modal" class="modal-overlay" style="z-index: 10100;">
-        <div class="modal-card" style="max-width: 360px; width: 90%; text-align: center;">
-            <header class="modal-header" style="justify-content: center; margin-bottom: 0.8rem;">
-                <h3 style="font-size: 1.1rem;"><i class="fas fa-microphone-alt" style="color: var(--accent-primary); margin-right: 6px;"></i>녹음 방식 선택</h3>
-            </header>
-            <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.8rem;">
-                <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0; line-height: 1.4;">
-                    원하시는 녹음 방식을 선택하세요.
-                </p>
-                <button id="btn-mobile-rec-only" class="large-save-btn" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.5rem;">
-                    <i class="fas fa-microphone"></i> 🎙️ 음성 녹음만 (오디오 보관)
-                </button>
-                <button id="btn-mobile-stt-only" class="large-save-btn" style="background: linear-gradient(135deg, #10b981, #059669); color: white; display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0;">
-                    <i class="fas fa-keyboard"></i> ✍️ 실시간 받아쓰기 (노트에 즉시 작성)
-                </button>
-                <button id="btn-mobile-rec-cancel" class="large-save-btn" style="background: rgba(100, 116, 139, 0.15); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; margin-top: 0.2rem;">취소</button>
+                <button id="btn-guest-login" class="large-save-btn" style="background: rgba(93, 120, 106, 0.15); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; margin-top: 0.5rem;">로그인 없이 시작하기</button>
             </div>
         </div>
     </div>
@@ -913,7 +944,7 @@
         ">
             <div style="
                 width: 52px; height: 52px;
-                border: 4px solid rgba(2,132,199,0.2);
+                border: 4px solid rgba(33, 105, 78,0.2);
                 border-top-color: var(--accent-primary);
                 border-radius: 50%;
                 animation: spin 0.9s linear infinite;
@@ -924,6 +955,7 @@
     </div>
 
     <div id="toast" class="toast">저장되었습니다.</div>
-    <script src="app.js?v=20261003_0125"></script>
+    <script src="dashboard.js?v=20261123_native_browser_back"></script>
+    <script src="app.js?v=20261123_native_browser_back"></script>
 </body>
 </html>

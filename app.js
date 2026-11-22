@@ -925,32 +925,42 @@ function preserveEditorScroll(fn) {
     }
 }
 
+let returningToBrowserRoot = false;
+function pushAppViewHistory(view, hash) {
+    const depth = Number(history.state?.skyforestDepth) || 0;
+    history.pushState({ view, skyforestDepth: depth + 1 }, '', hash);
+}
+
 function setupEventListeners() {
-    // --- History & Back Button Handling ---
-    if (!history.state || history.state.view !== 'home') {
-        history.replaceState({ view: 'exit' }, '', '#exit');
-        history.pushState({ view: 'home' }, '', '#home');
-    }
-
-    window.addEventListener('popstate', (e) => {
-        // 1. 설교/기도노트 에디터 상태에서 뒤로가기 시 설교노트 목록으로 복귀
-        if (state.view === 'editor') {
-            returnToSermonListFromEditor();
-            return;
-        }
-
-        // 2. 성경, 찾기, 설교노트 화면에서 뒤로가기 시 메인으로 복귀
-        if (currentTab === 'bible' || currentTab === 'search' || currentTab === 'sermon') {
+    // The browser owns exit at the root: no synthetic exit entry or close trap.
+    history.replaceState({ view: 'home', skyforestDepth: 0 }, '', '#home');
+    window.addEventListener('popstate', e => {
+        if (returningToBrowserRoot) {
+            returningToBrowserRoot = false;
             showMainHome(false);
             return;
         }
-
-        // 3. 메인 화면(말씀카드 홈)에서 백버튼 누르면 '나가시겠습니까' 확인창 표시
-        if (confirm('설교노트에서 나가시겠습니까?')) {
-            history.back();
-        } else {
-            history.pushState({ view: 'home' }, '', '#home');
+        if (state.view === 'editor') {
+            const atRoot = !Number(e.state?.skyforestDepth);
+            returnToSermonListFromEditor(false);
+            // A note opened directly from home still returns through its list.
+            if (atRoot) {
+                history.replaceState({ view: 'home', skyforestDepth: 0 }, '', '#home');
+                pushAppViewHistory('sermon', '#sermon');
+            }
+            return;
         }
+        if (currentTab === 'bible' || currentTab === 'search' || currentTab === 'sermon') {
+            const depth = Number(e.state?.skyforestDepth) || 0;
+            showMainHome(false);
+            if (depth > 0) {
+                returningToBrowserRoot = true;
+                history.go(-depth);
+            }
+            return;
+        }
+        // Forward navigation can restore a tab; Back at home is never intercepted.
+        if (['bible', 'search', 'sermon'].includes(e.state?.view)) switchTab(e.state.view, false);
     });
     // --------------------------------------
 
@@ -1068,7 +1078,7 @@ function setupEventListeners() {
         lineSpacingSelect.addEventListener('change', (e) => {
             const val = e.target.value;
             if (val !== 'none') {
-                localStorage.setItem('noteLineHeight', val);
+                setNoteAppearanceSetting('lineHeight', val);
                 applyFontSize();
             }
         });
@@ -1303,9 +1313,19 @@ function setupToolbarEvents() {
         btnTextToggle.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (state.isDrawingMode) {
+                preserveEditorScroll(() => {
+                    window.closeTextFormatPanel();
+                    window.closeNotepenFormatPanel();
+                    window.closePageStylePanel();
+                    disablePenMode();
+                    btnTextToggle.classList.add('active');
+                });
+                return;
+            }
             // ✅ FIX #1: 스크롤 위치 보존
             preserveEditorScroll(() => {
-                const isActive = btnTextToggle.classList.contains('active');
+                const isActive = textFormatPanel.style.display === 'flex';
                 
                 if (isActive) {
                     // 이미 열려있으면 닫기
@@ -1337,14 +1357,26 @@ function setupToolbarEvents() {
         btnNotepenToggle.onclick = (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const isActive = btnNotepenToggle.classList.contains('active');
+            if (!state.isDrawingMode) {
+                preserveEditorScroll(() => {
+                    window.closeTextFormatPanel();
+                    window.closeNotepenFormatPanel();
+                    window.closePageStylePanel();
+                    state.penMode = state.penMode || 'pen';
+                    state.isEraser = false;
+                    updatePenUI(state.penMode);
+                    enablePenMode();
+                    btnNotepenToggle.classList.add('active');
+                });
+                return;
+            }
+            const isActive = notepenFormatPanel.style.display === 'flex';
             
             if (isActive) {
-                // 이미 열려있으면 닫기 + 펜 모드 종료
+                // 설정만 접고 펜 입력 모드는 유지
                 notepenFormatPanel.style.display = 'none';
-                btnNotepenToggle.classList.remove('active');
                 disableAllPenModes();
-                if (typeof disablePenMode === 'function') disablePenMode();
+                btnNotepenToggle.classList.add('active');
             } else {
                 // 닫혀있으면 열기 + 즉시 펜쓰기 모드 활성화
                 notepenFormatPanel.style.display = 'flex';
@@ -1505,6 +1537,7 @@ function setupToolbarEvents() {
                 
                 // Show default row by default
                 if (!isShowing) {
+                    if (rowFontFamilyOptions) rowFontFamilyOptions.style.display = 'none';
                     if (rowFontSizeDefault) rowFontSizeDefault.style.display = 'flex';
                     if (rowFontSizeIndiv) rowFontSizeIndiv.style.display = 'none';
                     if (btnFsModeToggle) {
@@ -1597,8 +1630,10 @@ function setupToolbarEvents() {
                     if (rowFontSizeMain) rowFontSizeMain.style.display = 'none';
                     if (rowFontSizeDefault) rowFontSizeDefault.style.display = 'none';
                     if (rowFontSizeIndiv) rowFontSizeIndiv.style.display = 'none';
-                    if (btnFsDefaultToggle) btnFsDefaultToggle.classList.remove('active');
-                    if (btnFsIndivToggle) btnFsIndivToggle.classList.remove('active');
+                    if (btnFsModeToggle) {
+                        btnFsModeToggle.classList.remove('active');
+                        btnFsModeToggle.textContent = '개별';
+                    }
                 }
             });
         });
@@ -2146,7 +2181,7 @@ function collapseAllSubPanels() {
 }
 
 // Editor Back to Sermon Notes List (설교/기도노트에서 설교노트 창/목록으로 이동)
-function returnToSermonListFromEditor() {
+function returnToSermonListFromEditor(pushState = true) {
     try {
         if (typeof autoSave === 'function') autoSave();
         if (state.isDrawingMode && typeof disablePenMode === 'function') {
@@ -2155,8 +2190,8 @@ function returnToSermonListFromEditor() {
     } catch(e) {
         console.warn('returnToSermonListFromEditor cleanup error:', e);
     }
-    openSermonNotesList();
-    history.replaceState({ view: 'sermon' }, '', '#sermon');
+    openSermonNotesList(pushState);
+    history.replaceState({ ...history.state, view: 'sermon' }, '', '#sermon');
 }
 
 // Editor Back to Home (설교/기도노트에서 메인 홈으로 복귀)
@@ -2171,7 +2206,7 @@ function returnToHomeFromEditor() {
     }
     state.currentNoteId = null;
     showMainHome();
-    history.replaceState({ view: 'home' }, '', '#home');
+    history.replaceState({ ...history.state, view: 'home' }, '', '#home');
 }
 
 // View Switching
@@ -2187,7 +2222,7 @@ function switchView(view, pushState = true) {
     }
 
     if (pushState && state.view !== view) {
-        history.pushState({ view: view }, '', '#' + view);
+        pushAppViewHistory(view, '#' + view);
     }
     state.view = view;
 
@@ -2529,6 +2564,7 @@ function saveNoteMetaFromModal() {
         const id = 'note_' + Date.now();
         state.notes[id] = {
             title: '',
+            appearance: normalizeNoteAppearance(),
             pages: [ { content: '', drawingData: null } ],
             date: dateStr,
             isoDate: isoDateStr,
@@ -2567,6 +2603,7 @@ function saveNoteMetaFromModal() {
 }
 
 function renderHomeNotes() {
+    renderActivityDashboard();
     if (!elements.homeNoteList) return;
 
     // --- Hero: Date & Stats ---
@@ -4047,9 +4084,9 @@ function applyFontSize() {
 
         const editorAreaEl = targetEditor.closest('.editor-area');
         if (editorAreaEl) {
-            let currentLH = parseFloat(localStorage.getItem('noteLineHeight') || '1.7');
+            let currentLH = getCurrentNoteAppearance().lineHeight;
             if (isNaN(currentLH)) currentLH = 1.7;
-            const currentBgOffset = parseFloat(localStorage.getItem('noteBgOffset') || '0');
+            const currentBgOffset = getCurrentNoteAppearance().bgOffset;
             const linePx = state.fontSize * currentLH + currentBgOffset;
 
             targetEditor.style.backgroundOrigin = 'content-box';
@@ -4447,222 +4484,79 @@ function fixToolbarLayout() {
 // Note Style & Background Picker
 // ==========================================
 function initNoteStylePicker() {
-    const toggleBgSwatches = document.getElementById('toggle-bg-swatches');
-    const bgSwatches = document.getElementById('bg-swatches');
-    if (toggleBgSwatches && bgSwatches) {
-        toggleBgSwatches.addEventListener('click', () => {
-            if (bgSwatches.style.display === 'none') {
-                bgSwatches.style.display = 'flex';
-                // ✅ FIX #1: scrollIntoView 제거 - 스크롤 탑 방지
-            } else {
-                bgSwatches.style.display = 'none';
-            }
-        });
-    }
-
-    const NOTE_STYLES = ['none', 'lined', 'grid', 'dotted', 'music'];
-    const styleClassMap = {
-        lined: 'note-lined',
-        grid:  'note-grid',
-        dotted: 'note-dotted',
-        music: 'note-music',
+    applyCurrentNoteAppearance();
+    if(window._noteStyleListenerAdded)return;
+    window._noteStyleListenerAdded=true;
+    const handleChoice=event=>{
+        const style=event.target.closest('.notestyle-btn[data-style]');
+        const background=event.target.closest('.bg-swatch[data-bg]');
+        const spacing=event.target.closest('#lh-decrease,#lh-increase,#bg-lh-decrease,#bg-lh-increase');
+        if(!style&&!background&&!spacing)return;
+        if(!state.currentNoteId||!state.notes[state.currentNoteId])return;
+        event.preventDefault();
+        if(style)setNoteAppearanceSetting('lineStyle',style.dataset.style);
+        if(background)setNoteAppearanceSetting('bgColor',background.dataset.bg);
+        if(spacing){
+            const current=getCurrentNoteAppearance();
+            const offset=spacing.id.startsWith('bg-');
+            const increase=spacing.id.endsWith('increase');
+            const key=offset?'bgOffset':'lineHeight';
+            setNoteAppearanceSetting(key,Number(current[key])+(increase?1:-1)*(offset?1:.1));
+        }
+        if(style||background)window.closePageStylePanel?.();
     };
+    document.addEventListener('click',handleChoice);
+    document.addEventListener('touchend',handleChoice,{passive:false});
+}
 
-    // Restore saved settings
-    const savedStyle = localStorage.getItem('noteLineStyle') || 'none';
-    const savedBg    = localStorage.getItem('noteBgColor')   || 'default';
-    applyNoteStyle(savedStyle);
-    applyNoteBg(savedBg);
-    syncStyleBtns(savedStyle);
-    syncBgSwatches(savedBg);
-
-    // ── 이벤트 위임: document 레벨에서 처리 (DOM 타이밍 문제 완전 해결) ──
-    // 이미 등록됐으면 중복 등록 방지
-    if (!window._noteStyleListenerAdded) {
-        window._noteStyleListenerAdded = true;
-        
-        const collapsePageStylePanels = () => {
-            const panelPageStyle = document.getElementById('page-style-panel');
-            const btnPageStyle = document.getElementById('btn-page-style');
-            const rowLineStyle = document.getElementById('row-line-style');
-            const rowBgColor = document.getElementById('row-bg-color');
-            const btnLineStyleToggle = document.getElementById('btn-line-style-toggle');
-            const btnBgColorToggle = document.getElementById('btn-bg-color-toggle');
-            if (rowLineStyle) rowLineStyle.style.display = 'none';
-            if (rowBgColor) rowBgColor.style.display = 'none';
-            if (btnLineStyleToggle) btnLineStyleToggle.classList.remove('active');
-            if (btnBgColorToggle) btnBgColorToggle.classList.remove('active');
-            if (panelPageStyle) panelPageStyle.style.display = 'none';
-            if (btnPageStyle) btnPageStyle.classList.remove('active');
-        };
-
-        document.addEventListener('click', (e) => {
-            // 줄모양 버튼
-            const styleBtn = e.target.closest('.notestyle-btn[data-style]');
-            if (styleBtn) {
-                e.preventDefault();
-                const style = styleBtn.dataset.style;
-                if (style) {
-                    applyNoteStyle(style);
-                    syncStyleBtns(style);
-                    localStorage.setItem('noteLineStyle', style);
-                    collapsePageStylePanels();
-                }
-                return;
-            }
-            // 배경색 스와치
-            const bgBtn = e.target.closest('.bg-swatch[data-bg]');
-            if (bgBtn) {
-                e.preventDefault();
-                const bg = bgBtn.dataset.bg;
-                applyNoteBg(bg);
-                syncBgSwatches(bg);
-                localStorage.setItem('noteBgColor', bg);
-                collapsePageStylePanels();
-                return;
-            }
+// Appearance belongs to the note, so switching notes never shares a mutable setting.
+function normalizeNoteAppearance(value = {}) {
+    const number=(input,fallback,min,max)=>{const n=Number(input);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback;};
+    return {
+        lineStyle:['none','lined','grid','dotted','music'].includes(value.lineStyle)?value.lineStyle:'none',
+        bgColor:value.bgColor==='default'||/^#[0-9a-f]{6}$/i.test(value.bgColor||'')?value.bgColor:'default',
+        lineHeight:Math.round(number(value.lineHeight,1.7,.8,3.5)*10)/10,
+        bgOffset:number(value.bgOffset,0,-20,40)
+    };
+}
+function getCurrentNoteAppearance() {
+    const note=state.notes[state.currentNoteId];
+    if(!note)return normalizeNoteAppearance();
+    if(!note.appearance){
+        // Previously saved notes inherit the old appearance once; legacy values stay frozen.
+        note.appearance=normalizeNoteAppearance({
+            lineStyle:localStorage.getItem('noteLineStyle')||'none',
+            bgColor:localStorage.getItem('noteBgColor')||'default',
+            lineHeight:localStorage.getItem('noteLineHeight')||1.7,
+            bgOffset:localStorage.getItem('noteBgOffset')||0
         });
-
-        document.addEventListener('touchend', (e) => {
-            // 줄모양 버튼 터치
-            const styleBtn = e.target.closest('.notestyle-btn[data-style]');
-            if (styleBtn) {
-                e.preventDefault();
-                const style = styleBtn.dataset.style;
-                if (style) {
-                    applyNoteStyle(style);
-                    syncStyleBtns(style);
-                    localStorage.setItem('noteLineStyle', style);
-                    collapsePageStylePanels();
-                }
-                return;
-            }
-            // 배경색 스와치 터치
-            const bgBtn = e.target.closest('.bg-swatch[data-bg]');
-            if (bgBtn) {
-                e.preventDefault();
-                const bg = bgBtn.dataset.bg;
-                applyNoteBg(bg);
-                syncBgSwatches(bg);
-                localStorage.setItem('noteBgColor', bg);
-                collapsePageStylePanels();
-                return;
-            }
-        }, { passive: false });
+        saveToStorage();
     }
-
-    function applyNoteStyle(style) {
-        const editorArea = document.querySelector('.editor-area');
-        if (!editorArea) return;
-        Object.values(styleClassMap).forEach(cls => editorArea.classList.remove(cls));
-        if (style && styleClassMap[style]) {
-            editorArea.classList.add(styleClassMap[style]);
-        }
-        applyFontSize();
-    }
-
-    function applyNoteBg(bg) {
-        const editors = document.querySelectorAll('.sermon-editor');
-        const wrappers = document.querySelectorAll('.a4-page-wrapper');
-        const editorArea = document.querySelector('.editor-area');
-        
-        editors.forEach(editor => {
-            editor.style.setProperty('background-color', 'transparent', 'important');
-            const isDark = bg === '#1e293b' || bg === '#422006';
-            editor.style.color = (bg !== 'default' && isDark) ? '#f1f5f9' : '';
-        });
-        
-        wrappers.forEach(wrapper => {
-            wrapper.style.setProperty('background-color', 'transparent', 'important');
-        });
-        
-        if (editorArea) {
-            if (bg === 'default') {
-                editorArea.style.removeProperty('background-color');
-            } else {
-                editorArea.style.setProperty('background-color', bg, 'important');
-            }
-        }
-    }
-
-    function syncStyleBtns(activeStyle) {
-        document.querySelectorAll('.notestyle-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.style === activeStyle);
-        });
-    }
-
-    function syncBgSwatches(activeBg) {
-        document.querySelectorAll('.bg-swatch').forEach(s => {
-            s.classList.toggle('active', s.dataset.bg === activeBg);
-            if (s.dataset.bg === activeBg) {
-                s.style.boxShadow = '0 0 0 2.5px var(--accent-primary)';
-            } else {
-                s.style.boxShadow = '';
-            }
-        });
-    }
-
-    // ── Line Height Controls ──
-    const LH_MIN  = 0.8;
-    const LH_MAX  = 3.5;
-    const LH_STEP = 0.1;
-    const lhDisplay  = document.getElementById('lh-display');
-    const lhDecrease = document.getElementById('lh-decrease');
-    const lhIncrease = document.getElementById('lh-increase');
-    const bgLhDecrease = document.getElementById('bg-lh-decrease');
-    const bgLhIncrease = document.getElementById('bg-lh-increase');
-    const editor     = document.querySelector('.sermon-editor');
-
-    let currentLH = parseFloat(localStorage.getItem('noteLineHeight') || '1.7');
-    if (isNaN(currentLH)) currentLH = 1.7;
-    let currentBgOffset = parseFloat(localStorage.getItem('noteBgOffset') || '0');
-    applyLineHeight(currentLH);
-
-    // The select logic for 'note-style-lined' has been removed as it is now a button.
-
-    if (bgLhDecrease) {
-        bgLhDecrease.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            currentBgOffset -= 1;
-            localStorage.setItem('noteBgOffset', currentBgOffset);
-            applyLineHeight(currentLH);
-        });
-    }
-    if (bgLhIncrease) {
-        bgLhIncrease.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            currentBgOffset += 1;
-            localStorage.setItem('noteBgOffset', currentBgOffset);
-            applyLineHeight(currentLH);
-        });
-    }
-
-    if (lhDecrease) {
-        lhDecrease.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            currentLH = Math.max(LH_MIN, parseFloat((currentLH - LH_STEP).toFixed(1)));
-            applyLineHeight(currentLH);
-            localStorage.setItem('noteLineHeight', currentLH);
-        });
-    }
-    if (lhIncrease) {
-        lhIncrease.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            currentLH = Math.min(LH_MAX, parseFloat((currentLH + LH_STEP).toFixed(1)));
-            applyLineHeight(currentLH);
-            localStorage.setItem('noteLineHeight', currentLH);
-        });
-    }
-
-    function applyLineHeight(lh) {
-        if (editor) editor.style.lineHeight = lh;
-        applyFontSize();
-        if (lhDisplay) lhDisplay.textContent = lh.toFixed(1);
-    }
+    return normalizeNoteAppearance(note.appearance);
+}
+function setNoteAppearanceSetting(key,value) {
+    const note=state.notes[state.currentNoteId];if(!note)return;
+    note.appearance=normalizeNoteAppearance({...getCurrentNoteAppearance(),[key]:value});
+    applyCurrentNoteAppearance();
+    autoSave();
+}
+function applyCurrentNoteAppearance() {
+    const value=getCurrentNoteAppearance();
+    const area=document.querySelector('.editor-area');if(!area)return;
+    ['lined','grid','dotted','music'].forEach(style=>area.classList.toggle('note-'+style,value.lineStyle===style));
+    if(value.bgColor==='default')area.style.removeProperty('background-color');
+    else area.style.setProperty('background-color',value.bgColor,'important');
+    document.querySelectorAll('.sermon-editor').forEach(editor=>{
+        ['lined','grid','dotted','music'].forEach(style=>editor.classList.toggle('note-'+style,value.lineStyle===style));
+        editor.style.setProperty('background-color','transparent','important');
+        editor.style.color=['#1e293b','#422006'].includes(value.bgColor)?'#f1f5f9':'';
+        editor.style.lineHeight=String(value.lineHeight);
+    });
+    document.querySelectorAll('.a4-page-wrapper').forEach(wrapper=>wrapper.style.setProperty('background-color','transparent','important'));
+    document.querySelectorAll('.notestyle-btn[data-style]').forEach(button=>button.classList.toggle('active',button.dataset.style===value.lineStyle));
+    document.querySelectorAll('.bg-swatch').forEach(button=>{const active=button.dataset.bg===value.bgColor;button.classList.toggle('active',active);button.style.boxShadow=active?'0 0 0 2.5px var(--accent-primary)':'';});
+    const display=document.getElementById('lh-display');if(display)display.textContent=value.lineHeight.toFixed(1);
+    applyFontSize();
 }
 
 // ==========================================
@@ -5083,6 +4977,14 @@ function enablePenMode() {
 
 document.addEventListener('DOMContentLoaded', () => {
     // 녹음 버튼 이벤트
+    ['btn-text-toggle', 'btn-notepen-toggle', 'btn-page-style', 'back-to-home'].forEach(id => {
+        const closeRecordChoice = () => {
+            document.getElementById('mobile-record-choice-modal')?.classList.remove('active');
+        };
+        ['click', 'touchend'].forEach(event => {
+            document.getElementById(id)?.addEventListener(event, closeRecordChoice, true);
+        });
+    });
     const recordBtn = document.getElementById('btn-record-toggle');
     if (recordBtn) {
         recordBtn.addEventListener('click', handleRecordToggle);
@@ -5217,6 +5119,7 @@ function getSttEditor() {
 let sttActive = false;
 let sttRestartTimer = null;
 let sttPendingInterim = '';
+let sttFailureCount = 0;
 
 function updateSttBanner(text) {
     const banner = document.getElementById('stt-live-banner');
@@ -5240,7 +5143,7 @@ function sttCommitFinal(text) {
     editor.focus();
 
     // 이전에 저장된 커서 위치 복원
-    if (savedSelectionRange) {
+    if (savedSelectionRange && editor.contains(savedSelectionRange.commonAncestorContainer)) {
         try {
             const sel = window.getSelection();
             sel.removeAllRanges();
@@ -5349,6 +5252,7 @@ function stopAllRecordingAndStt() {
 }
 
 function startContinuousStt() {
+    if (sttActive) return;
     const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognitionClass) {
         showToast && showToast('이 브라우저는 실시간 받아쓰기를 지원하지 않습니다. Chrome 또는 Samsung Internet 브라우저를 사용해주세요.', 'warning', 5000);
@@ -5374,6 +5278,7 @@ function startContinuousStt() {
     isRecording = true;
     sttActive = true;
     sttPendingInterim = '';
+    sttFailureCount = 0;
 
     const btn = document.getElementById('btn-record-toggle');
     if (btn) {
@@ -5382,21 +5287,18 @@ function startContinuousStt() {
         btn.querySelector('span').textContent = '중지';
     }
 
-    updateSttBanner('🎙️ 실시간 받아쓰기 중... 말씀하세요');
-
-    const editor = getSttEditor();
-    if (editor) editor.focus();
+    updateSttBanner('마이크 연결 중… 권한 요청이 표시되면 허용해주세요.');
 
     runSttLoop(SpeechRecognitionClass);
-    showToast && showToast('✍️ 실시간 받아쓰기가 시작되었습니다.', 'info');
 }
 
 function runSttLoop(SpeechRecognitionClass) {
     if (!sttActive) return;
 
     if (speechRecognition) {
-        try { speechRecognition.abort(); } catch(e) {}
+        const previous = speechRecognition;
         speechRecognition = null;
+        try { previous.abort(); } catch(e) {}
     }
 
     try {
@@ -5407,15 +5309,19 @@ function runSttLoop(SpeechRecognitionClass) {
         rec.maxAlternatives = 1;
 
         let sessionLastFinalIdx = -1;
+        let sessionError = '';
 
         rec.onstart = () => {
+            if (!sttActive || speechRecognition !== rec) return;
             console.log('🎙️ STT 세션 시작');
             updateSttBanner('🎙️ 실시간 받아쓰기 중... 말씀하세요');
         };
 
         rec.onresult = (event) => {
+            if (!sttActive || speechRecognition !== rec) return;
+            sttFailureCount = 0;
             let interim = '';
-            for (let i = 0; i < event.results.length; ++i) {
+            for (let i = event.resultIndex || 0; i < event.results.length; ++i) {
                 const res = event.results[i];
                 if (res.isFinal) {
                     if (i > sessionLastFinalIdx) {
@@ -5431,8 +5337,8 @@ function runSttLoop(SpeechRecognitionClass) {
                 }
             }
 
+            sttPendingInterim = interim.trim();
             if (interim) {
-                sttPendingInterim = interim.trim();
                 updateSttBanner('🎙️ ' + sttPendingInterim);
             } else {
                 updateSttBanner('🎙️ 실시간 받아쓰기 중... 말씀하세요');
@@ -5440,19 +5346,29 @@ function runSttLoop(SpeechRecognitionClass) {
         };
 
         rec.onerror = (event) => {
+            if (!sttActive || speechRecognition !== rec) return;
+            sessionError = event.error;
             console.log('STT 상태:', event.error);
             if (event.error === 'aborted' || event.error === 'no-speech') {
                 return;
             }
-            if (event.error === 'not-allowed') {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
                 showToast && showToast('마이크 사용 권한이 거부되었습니다. 브라우저 설정에서 마이크를 허용해주세요.', 'warning', 4000);
                 stopAllRecordingAndStt();
             } else if (event.error === 'audio-capture') {
-                console.warn('마이크 일시적 점유 지연, 재연결 시도');
+                stopAllRecordingAndStt();
+                showToast('마이크를 사용할 수 없습니다. 다른 앱의 녹음을 종료하고 다시 시도해주세요.', 'warning', 5000);
+            } else if (event.error === 'language-not-supported') {
+                stopAllRecordingAndStt();
+                showToast('이 브라우저의 음성 인식에서 한국어를 지원하지 않습니다. Chrome에서 다시 시도해주세요.', 'warning', 5000);
+            } else if (event.error === 'network') {
+                updateSttBanner('음성 인식 서버 연결이 끊겼습니다. 다시 연결 중…');
             }
         };
 
         rec.onend = () => {
+            if (!sttActive || speechRecognition !== rec) return;
+            speechRecognition = null;
             console.log('STT 세션 종료, sttActive:', sttActive);
             if (sttActive) {
                 if (sttPendingInterim) {
@@ -5460,11 +5376,17 @@ function runSttLoop(SpeechRecognitionClass) {
                     sttPendingInterim = '';
                 }
                 if (sttRestartTimer) clearTimeout(sttRestartTimer);
+                if (sessionError && sessionError !== 'no-speech' && ++sttFailureCount >= 3) {
+                    stopAllRecordingAndStt();
+                    showToast('음성 인식 서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시작해주세요.', 'warning', 6000);
+                    return;
+                }
+                updateSttBanner(sessionError === 'no-speech' ? '말씀을 기다리는 중…' : '마이크 다시 연결 중…');
                 sttRestartTimer = setTimeout(() => {
                     if (sttActive) {
                         runSttLoop(SpeechRecognitionClass);
                     }
-                }, 150);
+                }, sessionError === 'network' ? 1000 * Math.max(1, sttFailureCount) : 400);
             }
         };
 
@@ -5472,12 +5394,8 @@ function runSttLoop(SpeechRecognitionClass) {
         rec.start();
     } catch(err) {
         console.warn('STT run error:', err);
-        if (sttActive) {
-            if (sttRestartTimer) clearTimeout(sttRestartTimer);
-            sttRestartTimer = setTimeout(() => {
-                if (sttActive) runSttLoop(SpeechRecognitionClass);
-            }, 300);
-        }
+        stopAllRecordingAndStt();
+        showToast('받아쓰기를 시작하지 못했습니다. 마이크 권한과 브라우저의 음성 인식 지원을 확인해주세요.', 'warning', 5000);
     }
 }
 
@@ -5554,6 +5472,11 @@ function startMobileSttOnly() {
 }
 
 function handleRecordToggle() {
+    const choicePanel = document.getElementById('mobile-record-choice-modal');
+    if (choicePanel?.classList.contains('active')) {
+        choicePanel.classList.remove('active');
+        return;
+    }
     if (isRecording) {
         stopAllRecordingAndStt();
         showToast && showToast('✅ 녹음/받아쓰기가 완료되었습니다.', 'info');
@@ -6454,9 +6377,9 @@ function renderAllPages(note) {
         debouncedSync();
     });
 
-    const savedStyle = localStorage.getItem('noteLineStyle') || 'none';
+    const savedStyle = getCurrentNoteAppearance().lineStyle;
     if (savedStyle !== 'none') editor.classList.add(`note-${savedStyle}`);
-    const savedBg = localStorage.getItem('noteBgColor') || 'default';
+    const savedBg = getCurrentNoteAppearance().bgColor;
     if (savedBg !== 'default') editor.style.backgroundColor = savedBg;
 
     // 캔버스 (펜 기능)
@@ -6486,6 +6409,7 @@ function renderAllPages(note) {
     wrap.appendChild(pageEl);
 
     loadDrawingForCanvas(canvas, editor, page.drawingData);
+    applyCurrentNoteAppearance();
 }
 
 function moveOverflowingContent(sourceEditor, targetEditor, maxHeight) {
@@ -6937,6 +6861,7 @@ async function exportAppData() {
             theme: localStorage.getItem('app_theme') || state.theme || 'light',
             fontSize: state.fontSize || 16,
             bibleFontSize: localStorage.getItem('app_bible_font_size') || state.bibleFontSize || 15,
+            referenceBibleFont: localStorage.getItem('app_reference_bible_font') || 'nanum-myeongjo',
             bibleVersion: localStorage.getItem('app_bible_version') || state.bibleVersion || 'NKRV',
             homeViewMode: localStorage.getItem('home_view_mode') || 'worship',
             homeFilterType: localStorage.getItem('home_filter_type') || 'all'
@@ -6974,7 +6899,7 @@ async function exportAppData() {
         }
 
         const backupData = {
-            appName: "GoodSermonNote",
+            appName: "SkyforestNote",
             version: 1,
             exportDate: new Date().toISOString(),
             notes,
@@ -6992,7 +6917,7 @@ async function exportAppData() {
         const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
         const a = document.createElement('a');
         a.href = url;
-        a.download = `GoodSermonNote_Backup_${dateTag}.json`;
+        a.download = `SkyforestNote_Backup_${dateTag}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -7075,6 +7000,10 @@ async function handleImportFile(event) {
                 state.bibleFontSize = data.settings.bibleFontSize;
                 localStorage.setItem('app_bible_font_size', state.bibleFontSize);
                 applyBibleFontSize();
+            }
+            if (Object.hasOwn(REFERENCE_BIBLE_FONTS, data.settings.referenceBibleFont)) {
+                localStorage.setItem('app_reference_bible_font', data.settings.referenceBibleFont);
+                applyReferenceBibleFont();
             }
             if (data.settings.bibleVersion) {
                 state.bibleVersion = data.settings.bibleVersion;
@@ -7288,16 +7217,16 @@ function parseBibleAbbrQuery(query) {
 
     if (!bookId) return null;
 
-    if (isNaN(chapter) || chapter < 1) chapter = 1;
+    if (isNaN(chapter) || chapter < 1) return null;
     const maxChapters = BIBLE_CHAPTER_COUNTS[bookId - 1] || 1;
-    if (chapter > maxChapters) chapter = maxChapters;
+    if (chapter > maxChapters || (versePart && !/^\d+$/.test(versePart)) || (verse !== null && verse < 1)) return null;
 
     return { bookId, chapter, verse };
 }
 
 // 약어 검색 핸들러
 function handleBibleQuickJump() {
-    const input = document.getElementById('bible-quick-input');
+    const input = document.getElementById('bible-book-filter');
     if (!input) return;
     const query = input.value.trim();
     if (!query) {
@@ -7312,35 +7241,16 @@ function handleBibleQuickJump() {
         return;
     }
 
+    input.blur();
     // 바로 성경 구절로 이동 & 하이라이트
     selectBibleChapter(parsed.bookId, parsed.chapter, parsed.verse);
     input.value = '';
 }
 
-// 성경 빠른 검색 이벤트 바인딩
-function initBibleQuickJump() {
-    const btn = document.getElementById('bible-quick-btn');
-    const input = document.getElementById('bible-quick-input');
-    if (btn && !btn._bound) {
-        btn._bound = true;
-        btn.onclick = (e) => {
-            e.preventDefault();
-            handleBibleQuickJump();
-        };
-    }
-    if (input && !input._bound) {
-        input._bound = true;
-        input.onkeydown = (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                handleBibleQuickJump();
-            }
-        };
-    }
-}
-
 // --- Main Home View (말씀카드 메인 홈) ---
 function showMainHome(pushState = true) {
+    document.getElementById('activity-dashboard').hidden = false;
+    renderActivityDashboard();
     currentTab = 'home';
     state.view = 'home';
     state.currentNoteId = null;
@@ -7375,7 +7285,13 @@ function showMainHome(pushState = true) {
     if (tabBar) tabBar.classList.remove('hidden');
 
     if (pushState && location.hash !== '#home') {
-        history.pushState({ view: 'home' }, '', '#home');
+        const depth = Number(history.state?.skyforestDepth) || 0;
+        if (depth > 0) {
+            returningToBrowserRoot = true;
+            history.go(-depth);
+        } else {
+            history.replaceState({ view: 'home', skyforestDepth: 0 }, '', '#home');
+        }
     }
 }
 
@@ -7386,6 +7302,7 @@ function switchTab(tab, pushState = true) {
         return;
     }
 
+    document.getElementById('activity-dashboard').hidden = true;
     currentTab = tab;
     const tabBar = document.getElementById('bottom-tab-bar');
     const bibleView = document.getElementById('bible-reader-view');
@@ -7430,7 +7347,6 @@ function switchTab(tab, pushState = true) {
             if (heroCard) heroCard.style.display = 'none';
             if (contentArea) contentArea.style.display = 'none';
             if (sermonToMainBtn) sermonToMainBtn.style.display = 'none';
-            initBibleQuickJump();
             renderBibleBooks();
             break;
         case 'search':
@@ -7451,6 +7367,7 @@ function switchTab(tab, pushState = true) {
             document.getElementById('tab-sermon')?.classList.add('active');
             if (homeView) {
                 homeView.classList.add('active');
+                homeView.classList.add('show-notes-list');
                 homeView.style.display = 'flex';
             }
             // 하단부 설교노트 버튼을 눌러야 설교노트 목록이 보이고, 상단부 말씀카드는 안보임
@@ -7472,12 +7389,13 @@ function switchTab(tab, pushState = true) {
     }
 
     if (pushState && location.hash !== '#' + tab) {
-        history.pushState({ view: tab }, '', '#' + tab);
+        pushAppViewHistory(tab, '#' + tab);
     }
 }
 
 // --- Bible Reader: Book List ---
 function renderBibleBooks() {
+    document.getElementById('bible-reader-view')?.classList.remove('bible-search-focused');
     const container = document.getElementById('bible-book-list');
     if (!container) return;
 
@@ -7492,40 +7410,56 @@ function renderBibleBooks() {
     const verseView = document.getElementById('bible-verse-view');
     if (verseView) verseView.style.display = 'none';
 
-    const otBooks = BIBLE_BOOK_INFO.filter(b => b.testament === 'ot');
-    const ntBooks = BIBLE_BOOK_INFO.filter(b => b.testament === 'nt');
-
-    const renderBooks = (books, testament) => books.map((b, index) => {
-        const chapters = BIBLE_CHAPTER_COUNTS[b.id - 1] || 1;
-        return `<button class="bible-book-btn ${testament}" type="button" onclick="selectBibleBook(${b.id})" aria-label="${b.name}, ${chapters}장 선택">
-                    <span class="bible-book-ordinal">${String(index + 1).padStart(2, '0')}</span>
-                    <span class="bible-book-name">${b.name}</span>
-                    <span class="bible-book-chapters">${chapters}장</span>
-                </button>`;
-    }).join('');
-
     container.innerHTML = `
-        <section class="bible-testament-section ot-section" id="old-testament-books">
-            <div class="testament-title">
-                <span class="testament-title-mark"><i class="fas fa-scroll"></i></span>
-                <span class="testament-title-copy"><strong>구약성경</strong><small>창세기부터 말라기까지</small></span>
-                <span class="testament-count">${otBooks.length}권</span>
+        <div class="bible-picker-tools">
+            <label class="bible-book-filter-label" for="bible-book-filter">성경 이름으로 빠르게 찾기</label>
+            <form id="bible-book-find-form" class="bible-book-find-form">
+                <input id="bible-book-filter" type="search" placeholder="이름·약어·구절 (예: 요한, 요 3:16)" autocomplete="off" enterkeyhint="search">
+                <button type="submit">찾기</button>
+            </form>
+            <p class="bible-find-hint">이름을 입력하면 목록을 좁히고, 장·절을 입력한 뒤 찾기를 누르면 말씀을 엽니다.</p>
+            <div class="bible-testament-tabs" role="group" aria-label="성경 구분">
+                <button type="button" class="active" data-testament="all" aria-pressed="true">전체 66권</button>
+                <button type="button" data-testament="ot" aria-pressed="false">구약 39권</button>
+                <button type="button" data-testament="nt" aria-pressed="false">신약 27권</button>
             </div>
-            <div class="testament-book-grid">
-                ${renderBooks(otBooks, 'ot')}
-            </div>
-        </section>
-        <section class="bible-testament-section nt-section" id="new-testament-books">
-            <div class="testament-title">
-                <span class="testament-title-mark"><i class="fas fa-cross"></i></span>
-                <span class="testament-title-copy"><strong>신약성경</strong><small>마태복음부터 요한계시록까지</small></span>
-                <span class="testament-count">${ntBooks.length}권</span>
-            </div>
-            <div class="testament-book-grid">
-                ${renderBooks(ntBooks, 'nt')}
-            </div>
-        </section>
-    `;
+        </div>
+        <div id="bible-filtered-books" aria-live="polite"></div>`;
+    let testament = 'all';
+    const groups = [['구약성경', 1, 39], ['신약성경', 40, 66]];
+    const updateBooks = () => {
+        const query = document.getElementById('bible-book-filter').value.trim().replace(/\s/g, '');
+        const reference = parseBibleAbbrQuery(document.getElementById('bible-book-filter').value);
+        const books = BIBLE_BOOK_INFO.filter(b => reference ? b.id === reference.bookId : (testament === 'all' || b.testament === testament) && (!query || b.name.includes(query) || b.abbr === query));
+        const target = document.getElementById('bible-filtered-books');
+        target.style.setProperty('--book-rows', String(Math.max(1, Math.ceil(books.length / 6))));
+        target.innerHTML = groups.map(([label, first, last]) => {
+            const matches = books.filter(b => b.id >= first && b.id <= last);
+            if (!matches.length) return '';
+            return `<section class="bible-testament-section" style="--testament-rows:${Math.ceil(matches.length / 6)};flex-grow:${Math.ceil(matches.length / 6)}"><h3 class="testament-title">${label} <span>${matches.length}권</span></h3><div class="testament-book-grid">${matches.map(b => `<button type="button" class="bible-book-btn ${b.testament}" title="${b.name} · ${BIBLE_CHAPTER_COUNTS[b.id - 1]}장" aria-label="${b.name}" onclick="selectBibleBook(${b.id})"><strong class="book-full-name ${b.name.length >= 4 ? 'long-book-name' : ''}">${b.name}</strong>${b.name.length >= 4 ? `<strong class="book-short-name">${b.abbr}</strong>` : ''}<span>${BIBLE_CHAPTER_COUNTS[b.id - 1]}장</span></button>`).join('')}</div></section>`;
+        }).join('') || '<p class="bible-picker-empty">일치하는 성경이 없습니다. 다른 이름이나 약어를 입력해주세요.</p>';
+    };
+    document.getElementById('bible-book-filter').addEventListener('input', updateBooks);
+    document.getElementById('bible-book-find-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = document.getElementById('bible-book-filter');
+        const query = input.value.trim();
+        if (/\d/.test(query)) {
+            handleBibleQuickJump();
+        } else {
+            const exact = BIBLE_BOOK_INFO.find(b => b.name === query || b.abbr === query);
+            if (exact) { input.blur(); selectBibleBook(exact.id); }
+            else { updateBooks(); if (!query) input.focus(); }
+        }
+    });
+    container.querySelectorAll('[data-testament]').forEach(button => button.addEventListener('click', () => {
+        testament = button.dataset.testament;
+        container.querySelectorAll('[data-testament]').forEach(b => { const active = b === button; b.classList.toggle('active', active); b.setAttribute('aria-pressed', String(active)); });
+        updateBooks();
+    }));
+    updateBooks();
+    const contentArea = document.getElementById('bible-content-area');
+    if (contentArea) contentArea.scrollTop = 0;
 }
 
 // --- Bible Reader: Chapter Selection ---
@@ -7543,14 +7477,33 @@ function selectBibleBook(bookId) {
 
     const grid = document.getElementById('bible-chapter-grid');
     grid.style.display = '';
+    const recent = dashboardRead('sermon_bible_activity').find(item => item.type === 'reading' && item.book === bookId && item.version === readerVersion);
+    const ranges = Array.from({length: Math.ceil(totalChapters / 10)}, (_, i) => [i * 10 + 1, Math.min(totalChapters, (i + 1) * 10)]);
     grid.innerHTML = `
-        <div class="chapter-grid-header"><i class="fas fa-book-open"></i> ${bookInfo.name} (${totalChapters}장)</div>
-        <div class="chapter-number-grid">
-            ${Array.from({length: totalChapters}, (_, i) => i + 1).map(ch =>
-                `<button class="chapter-num-btn" onclick="selectBibleChapter(${bookId}, ${ch})">${ch}</button>`
-            ).join('')}
+        <div class="chapter-picker-title"><div><h2>${bookInfo.name}</h2><p>총 ${totalChapters}장 · 읽을 장을 선택하세요</p></div><button type="button" class="bible-picker-back" onclick="renderBibleBooks()">다른 성경</button></div>
+        <form id="chapter-jump-form" class="chapter-jump-form">
+            <label for="chapter-jump-input">장 바로 찾기</label>
+            <input id="chapter-jump-input" type="number" inputmode="numeric" min="1" max="${totalChapters}" required placeholder="1–${totalChapters}" aria-label="장 번호">
+            <button type="submit">열기</button>
+        </form>
+        ${recent ? `<button type="button" class="chapter-continue" onclick="selectBibleChapter(${bookId}, ${Number(recent.chapter)})">최근 읽은 ${Number(recent.chapter)}장 이어 읽기 →</button>` : ''}
+        ${totalChapters > 50 ? `<nav class="chapter-page-nav" aria-label="장 선택 범위">${Array.from({length:Math.ceil(totalChapters/50)},(_,i)=>i*50+1).map(first=>`<button type="button" data-chapter-page="${first}" aria-pressed="${first===1}">${first}–${Math.min(first+49,totalChapters)}장</button>`).join('')}</nav>` : ''}
+        <div class="chapter-pages-grid">
+        ${ranges.map(([first,last]) => `<section class="chapter-range-section" id="chapter-range-${first}" data-chapter-start="${first}" ${first > 50 ? 'hidden' : ''}><h3>${first === last ? first + '장' : first + '–' + last + '장'}</h3><div class="chapter-number-grid">${Array.from({length:last-first+1},(_,i)=>first+i).map(ch => `<button type="button" class="chapter-num-btn ${recent && Number(recent.chapter) === ch ? 'recent-chapter' : ''}" onclick="selectBibleChapter(${bookId}, ${ch})" aria-label="${bookInfo.name} ${ch}장">${ch}<span>장</span></button>`).join('')}</div></section>`).join('')}
         </div>
     `;
+    document.getElementById('chapter-jump-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = document.getElementById('chapter-jump-input');
+        const chapter = Number(input.value);
+        if (input.reportValidity() && Number.isInteger(chapter) && chapter >= 1 && chapter <= totalChapters) selectBibleChapter(bookId, chapter);
+    });
+    grid.querySelectorAll('[data-chapter-page]').forEach(button => button.addEventListener('click', () => {
+        const first = Number(button.dataset.chapterPage);
+        grid.querySelectorAll('[data-chapter-start]').forEach(section => { const start=Number(section.dataset.chapterStart); section.hidden = start < first || start >= first + 50; });
+        grid.querySelectorAll('[data-chapter-page]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        const area=document.getElementById('bible-content-area'); if(area) area.scrollTop=0;
+    }));
 
     // Scroll to top
     const contentArea = document.getElementById('bible-content-area');
@@ -7600,6 +7553,7 @@ function selectBibleChapter(bookId, chapter, targetVerse = null) {
     if (!bookInfo) return;
 
     const totalChapters = BIBLE_CHAPTER_COUNTS[bookId - 1];
+    dashboardRecordReading(bookId, chapter, targetVerse, readerVersion);
     const versionLabel = readerVersion === 'NKRV' ? '개역개정' : '흠정역';
 
     bibleReaderState = {
@@ -7688,6 +7642,10 @@ function selectBibleChapter(bookId, chapter, targetVerse = null) {
         <div class="verse-list-container">${versesHtml}</div>
     `;
 
+    verseView.querySelectorAll('.verse-item').forEach(item => {
+        if (dashboardHasHighlight(bookId, chapter, Number(item.dataset.verse), readerVersion)) item.classList.add('selected-verse');
+    });
+
     // 성경 구절 창에서 백버튼(성경 목록으로 복귀) 바인딩
     const backToBooksBtn = document.getElementById('verse-back-to-books');
     if (backToBooksBtn) {
@@ -7705,6 +7663,8 @@ function selectBibleChapter(bookId, chapter, targetVerse = null) {
             if (!verseItem) return;
 
             verseItem.classList.toggle('selected-verse');
+            dashboardToggleHighlight(bookId, chapter, Number(verseItem.dataset.verse), readerVersion,
+                verseItem.querySelector('.verse-content')?.textContent || '', verseItem.classList.contains('selected-verse'));
 
             const selectedEls = Array.from(listContainer.querySelectorAll('.verse-item.selected-verse'));
             const selectedNums = selectedEls.map(el => parseInt(el.dataset.verse, 10)).sort((a, b) => a - b);
@@ -7791,6 +7751,13 @@ function selectBibleChapter(bookId, chapter, targetVerse = null) {
 
 // --- Breadcrumb Navigation ---
 function updateBreadcrumb() {
+    document.getElementById('bible-reader-view')?.classList.toggle(
+        'choosing-chapters', bibleReaderState.level === 'chapters'
+    );
+    document.getElementById('bible-reader-view')?.classList.toggle('choosing-books', bibleReaderState.level === 'books');
+    document.getElementById('bible-content-area')?.classList.toggle(
+        'reading-verses', bibleReaderState.level === 'verses'
+    );
     const bc = document.getElementById('bible-breadcrumb');
     if (!bc) return;
 
@@ -7835,6 +7802,7 @@ function searchBible(query) {
     }
 
     if (clearBtn) clearBtn.style.display = '';
+    dashboardRecordSearch(query, searchVersion);
 
     const data = searchVersion === 'NKRV' ? NKRV_DATA : KKJV_DATA;
     if (!data) {
@@ -8055,7 +8023,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Bible quick jump init (약어 검색 바인딩)
-    initBibleQuickJump();
 
     // 메인 설교노트 토글 바인딩
     initHomeSermonNotesToggle();
@@ -8065,10 +8032,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // --- 설교노트 리스트 바로 들어가기 ---
-function openSermonNotesList() {
+function openSermonNotesList(pushState = true) {
     state.view = 'home';
     state.currentNoteId = null;
-    switchTab('sermon');
+    switchTab('sermon', pushState);
     const area = document.getElementById('home-content-area');
     if (area) {
         area.style.display = 'block';
@@ -8150,3 +8117,101 @@ function initHomeSermonNotesToggle() {
         }
     });
 }
+
+// Keep vertical font menus directly above their individual trigger buttons.
+document.addEventListener('DOMContentLoaded', () => {
+    const menus = [
+        ['btn-font-size-toggle', 'row-font-size-main', 108],
+        ['btn-font-family-toggle', 'row-font-family-options', 156]
+    ];
+    const positionFontMenus = () => {
+        menus.forEach(([triggerId, menuId, width]) => {
+            const trigger = document.getElementById(triggerId);
+            const menu = document.getElementById(menuId);
+            if (!trigger || !menu || menu.style.display === 'none') return;
+            const rect = trigger.getBoundingClientRect();
+            if (!rect.height) return;
+            const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
+            // Set variables on the parent so observing menu visibility never loops.
+            const parent = menu.parentElement;
+            parent.style.setProperty('--font-menu-left', `${left}px`);
+            parent.style.setProperty('--font-menu-bottom', `${window.innerHeight - rect.top + 6}px`);
+            parent.style.setProperty('--font-menu-height', `${Math.max(60, Math.min(360, rect.top - 14))}px`);
+            parent.style.setProperty('--font-menu-width', `${width}px`);
+        });
+    };
+    const observer = new MutationObserver(positionFontMenus);
+    menus.forEach(([, menuId]) => {
+        const menu = document.getElementById(menuId);
+        if (menu) observer.observe(menu, { attributes: true, attributeFilter: ['style'] });
+    });
+    window.addEventListener('resize', positionFontMenus);
+    window.visualViewport?.addEventListener('resize', positionFontMenus);
+    document.querySelector('#text-format-panel > .tf-main-row')?.addEventListener('scroll', positionFontMenus);
+});
+
+// Bottom navigation provides direct access to existing data-management actions.
+document.addEventListener('DOMContentLoaded', () => {
+    const dialog = document.getElementById('app-more-dialog');
+    const trigger = document.getElementById('tab-more');
+    if (!dialog || !trigger) return;
+    trigger.addEventListener('click', event => {
+        event.stopImmediatePropagation();
+        if (!dialog.open) dialog.showModal();
+    }, true);
+    document.getElementById('close-app-more').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.querySelectorAll('[data-more-action]').forEach(button => button.addEventListener('click', () => {
+        dialog.close();
+        switch (button.dataset.moreAction) {
+            case 'backup': exportAppData(); break;
+            case 'restore': triggerImportData(); break;
+            case 'worship': openWorshipModal(); break;
+            case 'calendar': document.getElementById('calendar-toggle-btn')?.click(); break;
+            case 'theme': toggleTheme(); break;
+        }
+    }));
+});
+
+// Freeze the book overview before the soft keyboard reduces the viewport.
+document.addEventListener('focusin', event => {
+    if (event.target.id !== 'bible-book-filter') return;
+    const view=document.getElementById('bible-reader-view');
+    const list=document.getElementById('bible-book-list');
+    if(!view||!list||view.classList.contains('bible-search-focused'))return;
+    const height=list.getBoundingClientRect().height;
+    const label=list.querySelector('.book-full-name');
+    view.style.setProperty('--keyboard-book-list-height', `${height}px`);
+    if(label)view.style.setProperty('--keyboard-book-font-size',getComputedStyle(label).fontSize);
+    view.dataset.compactNames=String(matchMedia('(max-width:360px) and (max-height:700px)').matches);
+    view.classList.add('bible-search-focused');
+});
+document.addEventListener('focusout', event => {
+    if(event.target.id!=='bible-book-filter')return;
+    setTimeout(()=>{
+        if(document.activeElement?.id!=='bible-book-filter')document.getElementById('bible-reader-view')?.classList.remove('bible-search-focused');
+    },150);
+});
+
+// Independent typeface for the Bible reference pane, including manual mode.
+const REFERENCE_BIBLE_FONTS = {
+    'malgun': "'Malgun Gothic', '맑은 고딕', sans-serif",
+    'batang': "'Batang', '바탕', serif",
+    'nanum-gothic': "'Nanum Gothic', sans-serif",
+    'nanum-myeongjo': "'Nanum Myeongjo', serif",
+    'nanum-pen': "'Nanum Pen Script', cursive"
+};
+function applyReferenceBibleFont() {
+    const saved=localStorage.getItem('app_reference_bible_font') || 'nanum-myeongjo';
+    const key=Object.hasOwn(REFERENCE_BIBLE_FONTS,saved)?saved:'nanum-myeongjo';
+    document.getElementById('verse-gallery')?.style.setProperty('--reference-bible-font',REFERENCE_BIBLE_FONTS[key]);
+    const select=document.getElementById('reference-font-family');if(select)select.value=key;
+}
+document.addEventListener('DOMContentLoaded',()=>{
+    applyReferenceBibleFont();
+    document.getElementById('reference-font-family')?.addEventListener('change',event=>{
+        if(!Object.hasOwn(REFERENCE_BIBLE_FONTS,event.target.value))return;
+        localStorage.setItem('app_reference_bible_font',event.target.value);
+        applyReferenceBibleFont();
+    });
+});
