@@ -1,1 +1,14 @@
-/* 관리자 화면은 공통 스타일(style.css)과 인라인 스타일을 사용합니다. */
+/* 관리자 대시보드 */
+.admin-content { padding: 16px; max-width: 980px; margin: 0 auto; }
+.admin-visitor-overview, .admin-chart-container { margin-bottom: 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 6px 18px rgba(24, 61, 45, .08); }
+.admin-visitor-overview { padding: 15px; }
+.admin-overview-heading, .admin-chart-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; color:var(--text-main); font-weight:800; }
+.admin-overview-heading small, .admin-chart-title small { color:var(--text-muted); font-size:.72rem; font-weight:600; }
+.admin-stats-container { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.admin-stat-card { min-width:0; padding:12px 8px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-dark); text-align:center; }
+.admin-stat-card span, .admin-stat-card small { display:block; color:var(--text-muted); font-size:.68rem; line-height:1.35; }
+.admin-stat-card strong { display:block; margin:4px 0 2px; color:var(--accent-primary); font-size:1.35rem; letter-spacing:-.04em; }
+.admin-chart-container { padding:15px; }
+.admin-chart-title i { color:var(--accent-primary); margin-right:6px; }
+.admin-chart-wrap { position:relative; height:220px; width:100%; }
+@media (max-width:600px) { .admin-content { padding:12px; } .admin-stats-container { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-chart-wrap { height:200px; } }

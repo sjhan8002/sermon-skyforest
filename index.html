@@ -637,25 +637,20 @@
                 </div>
             </header>
             <div class="admin-content">
-                <div class="admin-stats-container" style="display: flex; justify-content: space-between; margin-bottom: 1.5rem; background: var(--bg-card); padding: 1rem; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
-                    <div style="text-align: center; flex: 1; border-right: 1px solid var(--border-color);">
-                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem;">사용자수</div>
-                        <div id="admin-stat-users" style="font-size: 1.5rem; font-weight: 700; color: var(--accent-primary);">0</div>
+                <section class="admin-visitor-overview" aria-label="방문 현황">
+                    <div class="admin-overview-heading"><span>방문 현황</span><small id="admin-visitor-updated">이 기기 기준</small></div>
+                    <div class="admin-stats-container">
+                        <div class="admin-stat-card"><span>오늘 방문자</span><strong id="admin-stat-today-visitors">0</strong><small>오늘 기록</small></div>
+                        <div class="admin-stat-card"><span>누적 방문자</span><strong id="admin-stat-users">0</strong><small>이 기기</small></div>
+                        <div class="admin-stat-card"><span>누적 방문수</span><strong id="admin-stat-visits">0</strong><small>전체 기록</small></div>
+                        <div class="admin-stat-card"><span>작성 노트</span><strong id="admin-stat-notes">0</strong><small>저장된 글</small></div>
                     </div>
-                    <div style="text-align: center; flex: 1; border-right: 1px solid var(--border-color);">
-                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem;">글입력수</div>
-                        <div id="admin-stat-notes" style="font-size: 1.5rem; font-weight: 700; color: var(--accent-primary);">0</div>
-                    </div>
-                    <div style="text-align: center; flex: 1;">
-                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem;">방문수</div>
-                        <div id="admin-stat-visits" style="font-size: 1.5rem; font-weight: 700; color: var(--accent-primary);">0</div>
-                    </div>
-                </div>
+                </section>
                 
                 <!-- Visitor Chart Area -->
-                <div class="admin-chart-container" style="background: var(--bg-card); border-radius: 12px; padding: 1rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); margin-bottom: 1.5rem;">
-                    <div style="font-size: 0.9rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-chart-line" style="color: var(--accent-primary);"></i> 일간 방문자 추이</div>
-                    <div style="position: relative; height: 180px; width: 100%;">
+                <div class="admin-chart-container">
+                    <div class="admin-chart-title"><span><i class="fas fa-chart-line"></i> 일간 방문 추이</span><small>최근 7일</small></div>
+                    <div class="admin-chart-wrap">
                         <canvas id="visitorChart"></canvas>
                     </div>
                 </div>
@@ -778,6 +773,7 @@
             <button type="button" data-more-action="worship"><span class="more-action-symbol">＋</span><span><strong>예배 구분 추가</strong><small>설교노트를 예배별로 정리하기</small></span><span>›</span></button>
             <button type="button" data-more-action="calendar"><span class="more-action-symbol">▦</span><span><strong>기록 달력</strong><small>날짜별 설교노트 확인하기</small></span><span>›</span></button>
             <button type="button" data-more-action="theme"><span class="more-action-symbol">◐</span><span><strong>화면 테마 전환</strong><small>밝은 화면·어두운 화면 전환</small></span><span>›</span></button>
+            <button type="button" data-more-action="admin"><span class="more-action-symbol">⌘</span><span><strong>관리자 모드</strong><small>방문 현황과 기록을 확인하기</small></span><span>›</span></button>
             <a href="privacy.html" target="_blank" rel="noopener"><span class="more-action-symbol">◇</span><span><strong>개인정보 처리방침</strong><small>앱의 개인정보 안내 확인하기</small></span><span>›</span></a>
         </section>
         <p class="more-storage-note">기록은 이 기기에 저장됩니다. 기기를 바꾸기 전에 백업 파일을 보관해주세요.</p>

@@ -557,6 +557,7 @@ function updateIdentityBadge() {
 }
 
 function startAppWithIdentity() {
+    recordAdminVisit();
     setupEventListeners();
     applyAutoInsertUI();
     updateIdentityBadge();
@@ -4123,6 +4124,47 @@ const adminPasswordModal = document.getElementById('admin-password-modal');
 const adminPasswordInput = document.getElementById('input-admin-password');
 const adminPasswordConfirmBtn = document.getElementById('admin-password-confirm-btn');
 const adminPasswordCancelBtn = document.getElementById('admin-password-cancel-btn');
+const ADMIN_PASSWORD = 'Sky1004';
+const ADMIN_VISIT_LOG_KEY = 'sermon_admin_visit_log_v1';
+let adminVisitorChart = null;
+
+function getAdminVisitLog() {
+    try {
+        const value = JSON.parse(localStorage.getItem(ADMIN_VISIT_LOG_KEY) || '[]');
+        return Array.isArray(value) ? value.filter(item => item && item.date) : [];
+    } catch (_) { return []; }
+}
+
+function recordAdminVisit() {
+    try {
+        const today = new Date().toISOString().slice(0, 10);
+        const sessionKey = `sermon_admin_visit_session_${today}`;
+        if (sessionStorage.getItem(sessionKey)) return;
+        sessionStorage.setItem(sessionKey, '1');
+        const log = getAdminVisitLog();
+        const entry = log.find(item => item.date === today);
+        if (entry) entry.visits = Number(entry.visits || 0) + 1;
+        else log.push({ date: today, visits: 1 });
+        localStorage.setItem(ADMIN_VISIT_LOG_KEY, JSON.stringify(log.slice(-180)));
+    } catch (error) { console.warn('visit record error', error); }
+}
+
+function renderAdminVisitorChart(log) {
+    const canvas = document.getElementById('visitorChart');
+    if (!canvas || !window.Chart) return;
+    const days = Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - 6 + index);
+        const key = date.toISOString().slice(0, 10);
+        const record = log.find(item => item.date === key);
+        return { label: `${date.getMonth() + 1}/${date.getDate()}`, visits: Number(record?.visits || 0) };
+    });
+    if (adminVisitorChart) adminVisitorChart.destroy();
+    adminVisitorChart = new Chart(canvas, {
+        type: 'line',
+        data: { labels: days.map(day => day.label), datasets: [{ label: '방문수', data: days.map(day => day.visits), borderColor: '#21694e', backgroundColor: 'rgba(33, 105, 78, .13)', fill: true, tension: .35, borderWidth: 3, pointBackgroundColor: '#21694e', pointRadius: 4, pointHoverRadius: 5 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: context => `방문 ${context.parsed.y}회` } } }, scales: { x: { grid: { display: false }, ticks: { color: '#718076' } }, y: { beginAtZero: true, ticks: { precision: 0, color: '#718076' }, grid: { color: 'rgba(33, 105, 78, .10)' } } } }
+    });
+}
 
 function showAdminPasswordModal() {
     if (!adminPasswordModal || !adminPasswordInput) return;
@@ -4141,22 +4183,7 @@ async function verifyAdminPassword() {
     if (!adminPasswordInput) return;
     const password = adminPasswordInput.value.trim();
 
-    let adminPassword = '';
-    try {
-        const config = db ? await db.collection('users').doc('_ADMIN_CONFIG_').get() : null;
-        adminPassword = config && config.exists ? (config.data().admin_password || '') : '';
-    } catch (error) {
-        console.error('관리자 설정을 불러올 수 없습니다.', error);
-        showToast('관리자 설정을 불러올 수 없습니다.', 'error');
-        return;
-    }
-
-    if (!adminPassword) {
-        showToast('관리자 비밀번호가 아직 설정되지 않았습니다.', 'warning');
-        return;
-    }
-
-    if (password === adminPassword) {
+    if (password === ADMIN_PASSWORD) {
         closeAdminPasswordModal();
         switchView('admin');
         fetchAdminData();
@@ -4312,6 +4339,30 @@ window.renderAdminUserList = function(query, showNamesOnly = false) {
 };
 
 async function fetchAdminData() {
+    // The current app uses device-local storage, so visitor totals are clearly scoped to this device.
+    {
+        const log = getAdminVisitLog();
+        const today = new Date().toISOString().slice(0, 10);
+        const todayVisits = Number(log.find(item => item.date === today)?.visits || 0);
+        const totalVisits = log.reduce((sum, item) => sum + Number(item.visits || 0), 0);
+        const identity = state.identity || { name: '이 기기 사용자', gyogu: '현재', sel: '기기' };
+        const notes = state.notes || {};
+        adminAllDocs = [{ id: 'local-device', data: { identity, notes, lastUpdated: Date.now() } }];
+        const setText = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
+        setText('admin-stat-today-visitors', todayVisits ? 1 : 0);
+        setText('admin-stat-users', 1);
+        setText('admin-stat-visits', totalVisits);
+        setText('admin-stat-notes', Object.keys(notes).length);
+        const updated = document.getElementById('admin-visitor-updated');
+        if (updated) updated.textContent = `${new Date().toLocaleDateString('ko-KR')} 기준`;
+        renderAdminVisitorChart(log);
+        const searchInput = document.getElementById('admin-user-search');
+        const showUsersBtn = document.getElementById('admin-show-users-btn');
+        if (searchInput) searchInput.oninput = () => window.renderAdminUserList(searchInput.value.trim(), false);
+        if (showUsersBtn) showUsersBtn.onclick = () => { if (searchInput) searchInput.value = ''; window.renderAdminUserList('', true); };
+        window.renderAdminUserList('', false);
+        return;
+    }
     const listContainer = document.getElementById('admin-user-list');
     const searchInput = document.getElementById('admin-user-search');
     const showUsersBtn = document.getElementById('admin-show-users-btn');
@@ -7436,7 +7487,7 @@ function renderBibleBooks() {
         target.innerHTML = groups.map(([label, first, last]) => {
             const matches = books.filter(b => b.id >= first && b.id <= last);
             if (!matches.length) return '';
-            return `<section class="bible-testament-section" style="--testament-rows:${Math.ceil(matches.length / 6)};flex-grow:${Math.ceil(matches.length / 6)}"><h3 class="testament-title">${label} <span>${matches.length}권</span></h3><div class="testament-book-grid">${matches.map(b => `<button type="button" class="bible-book-btn ${b.testament}" title="${b.name} · ${BIBLE_CHAPTER_COUNTS[b.id - 1]}장" aria-label="${b.name}" onclick="selectBibleBook(${b.id})"><strong class="book-full-name ${b.name.length >= 4 ? 'long-book-name' : ''}">${b.name}</strong>${b.name.length >= 4 ? `<strong class="book-short-name">${b.abbr}</strong>` : ''}<span>${BIBLE_CHAPTER_COUNTS[b.id - 1]}장</span></button>`).join('')}</div></section>`;
+            return `<section class="bible-testament-section" style="--testament-rows:2"><h3 class="testament-title">${label} <span>${matches.length}권</span></h3><div class="testament-book-grid">${matches.map(b => `<button type="button" class="bible-book-btn ${b.testament}" title="${b.name} · ${BIBLE_CHAPTER_COUNTS[b.id - 1]}장" aria-label="${b.name}" onclick="selectBibleBook(${b.id})"><strong class="book-full-name ${b.name.length >= 4 ? 'long-book-name' : ''}">${b.name}</strong>${b.name.length >= 4 ? `<strong class="book-short-name">${b.abbr}</strong>` : ''}<span>${BIBLE_CHAPTER_COUNTS[b.id - 1]}장</span></button>`).join('')}</div></section>`;
         }).join('') || '<p class="bible-picker-empty">일치하는 성경이 없습니다. 다른 이름이나 약어를 입력해주세요.</p>';
     };
     document.getElementById('bible-book-filter').addEventListener('input', updateBooks);
@@ -8169,6 +8220,7 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'worship': openWorshipModal(); break;
             case 'calendar': document.getElementById('calendar-toggle-btn')?.click(); break;
             case 'theme': toggleTheme(); break;
+            case 'admin': showAdminPasswordModal(); break;
         }
     }));
 });
