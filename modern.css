@@ -2890,6 +2890,84 @@ body.dark-theme .dashboard-quick-actions #dashboard-write-note { background:#625
     #bible-reader-view #bible-filtered-books .bible-book-btn .book-short-name { font-size:clamp(.78rem,3.1vw,.94rem); }
 }
 
+/* Keep every Bible book visible: two testament columns, not a sideways two-row rail. */
+#bible-reader-view #bible-filtered-books .testament-book-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:none;
+    grid-auto-flow:row;
+    grid-auto-columns:auto;
+    overflow:visible;
+    padding:1px 0;
+}
+#bible-reader-view #bible-filtered-books .bible-book-btn {
+    min-height:52px;
+    border-left:1px solid var(--border-color);
+}
+#bible-reader-view #bible-filtered-books .bible-book-btn strong,
+#bible-reader-view #bible-filtered-books .bible-book-btn .book-short-name {
+    font-size:clamp(.8rem,1.22vw,1rem);
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+@media(max-width:600px) {
+    #bible-reader-view.choosing-books .bible-content-area { overflow-y:auto; }
+    #bible-reader-view #bible-filtered-books { align-items:start; }
+    #bible-reader-view #bible-filtered-books .bible-testament-section { flex:none; }
+    #bible-reader-view #bible-filtered-books .testament-book-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+    #bible-reader-view #bible-filtered-books .bible-book-btn { min-height:46px; }
+    #bible-reader-view #bible-filtered-books .bible-book-btn strong,
+    #bible-reader-view #bible-filtered-books .bible-book-btn .book-short-name { font-size:clamp(.72rem,3.15vw,.9rem); }
+}
+
+/* Larger, calmer dashboard graph area. */
+.dashboard-bible-activity .dashboard-shared-graph {
+    min-height: 205px;
+    padding: 16px 18px 12px;
+}
+.dashboard-bible-activity .dashboard-shared-graph h3 { font-size: .9rem; }
+.dashboard-bible-activity .dashboard-shared-graph .dashboard-mini-chart { height: 145px; }
+.dashboard-bible-activity .combined-chart-legend { margin-top: 9px; font-size: .7rem; }
+@media(max-width:600px) {
+    .dashboard-bible-activity > .dashboard-card { padding: 5px 7px; }
+    .dashboard-bible-activity .dashboard-count-summary { min-height: 35px; }
+    .dashboard-bible-activity .dashboard-shared-graph { min-height: 155px; padding: 10px 12px 8px; }
+    .dashboard-bible-activity .dashboard-shared-graph .dashboard-mini-chart { height: 105px; }
+}
+
+/* Book and chapter picker: readable regular-weight type and one consistent surface. */
+#bible-reader-view #bible-filtered-books .bible-book-btn strong,
+#bible-reader-view #bible-filtered-books .bible-book-btn .book-short-name {
+    font-size: clamp(.88rem, 1.45vw, 1.06rem);
+    font-weight: 400;
+    letter-spacing: -.035em;
+}
+#bible-reader-view .chapter-number-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+#bible-reader-view .chapter-num-btn,
+#bible-reader-view .chapter-range-section:nth-of-type(even) .chapter-num-btn,
+#bible-reader-view .chapter-num-btn.recent-chapter {
+    min-height:56px;
+    padding:10px 4px;
+    border:1px solid var(--border-color);
+    border-radius:11px;
+    background:var(--bg-card);
+    color:var(--text-main);
+    font-size:1.12rem;
+    font-weight:600;
+    box-shadow:none;
+}
+#bible-reader-view .chapter-num-btn.recent-chapter { border:2px solid var(--accent-primary); color:var(--accent-primary); }
+#bible-reader-view .chapter-num-btn span { font-size:.72rem; color:var(--text-muted); }
+@media(min-width:700px) { #bible-reader-view .chapter-number-grid { grid-template-columns:repeat(8,minmax(0,1fr)); } }
+@media(max-width:600px) {
+    #bible-reader-view #bible-filtered-books .bible-book-btn strong,
+    #bible-reader-view #bible-filtered-books .bible-book-btn .book-short-name { font-size:clamp(.79rem,3.35vw,.98rem); }
+    #bible-reader-view .chapter-number-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+    #bible-reader-view .chapter-num-btn,
+    #bible-reader-view .chapter-range-section:nth-of-type(even) .chapter-num-btn,
+    #bible-reader-view .chapter-num-btn.recent-chapter { min-height:52px; font-size:1.08rem; }
+    #bible-reader-view .chapter-range-section:not([hidden]) .chapter-number-grid { display:grid; }
+}
+
 /* Compact history/highlight cards so the shared activity graph has room to breathe. */
 .dashboard-bible-activity > .dashboard-card { min-height: 0; padding: 7px 10px; }
 .dashboard-bible-activity > .dashboard-card .dashboard-count-summary { min-height: 48px; }
