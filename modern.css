@@ -2941,31 +2941,9 @@ body.dark-theme .dashboard-quick-actions #dashboard-write-note { background:#625
     font-weight: 400;
     letter-spacing: -.035em;
 }
-#bible-reader-view .chapter-number-grid { grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
-#bible-reader-view .chapter-num-btn,
-#bible-reader-view .chapter-range-section:nth-of-type(even) .chapter-num-btn,
-#bible-reader-view .chapter-num-btn.recent-chapter {
-    min-height:56px;
-    padding:10px 4px;
-    border:1px solid var(--border-color);
-    border-radius:11px;
-    background:var(--bg-card);
-    color:var(--text-main);
-    font-size:1.12rem;
-    font-weight:600;
-    box-shadow:none;
-}
-#bible-reader-view .chapter-num-btn.recent-chapter { border:2px solid var(--accent-primary); color:var(--accent-primary); }
-#bible-reader-view .chapter-num-btn span { font-size:.72rem; color:var(--text-muted); }
-@media(min-width:700px) { #bible-reader-view .chapter-number-grid { grid-template-columns:repeat(8,minmax(0,1fr)); } }
 @media(max-width:600px) {
     #bible-reader-view #bible-filtered-books .bible-book-btn strong,
     #bible-reader-view #bible-filtered-books .bible-book-btn .book-short-name { font-size:clamp(.79rem,3.35vw,.98rem); }
-    #bible-reader-view .chapter-number-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
-    #bible-reader-view .chapter-num-btn,
-    #bible-reader-view .chapter-range-section:nth-of-type(even) .chapter-num-btn,
-    #bible-reader-view .chapter-num-btn.recent-chapter { min-height:52px; font-size:1.08rem; }
-    #bible-reader-view .chapter-range-section:not([hidden]) .chapter-number-grid { display:grid; }
 }
 
 /* Compact history/highlight cards so the shared activity graph has room to breathe. */
