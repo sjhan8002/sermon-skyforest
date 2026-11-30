@@ -2281,7 +2281,6 @@ body.dark-theme #new-note-modal #save-new-note {
         font-weight: 600;
     }
     #bible-reader-view .chapter-num-btn span { display: none; }
-    #bible-reader-view .chapter-range-section:nth-of-type(even) .chapter-num-btn { background: var(--bg-dark); }
 }
 
 .bible-book-find-form { display:flex; gap:7px; align-items:center; }
